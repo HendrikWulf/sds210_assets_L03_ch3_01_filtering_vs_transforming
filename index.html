@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filtering vs Transforming Visualizer</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100vh;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        h3 {
+            margin-top: 0;
+            color: #1e293b;
+            font-size: 1.2rem;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 10px;
+            text-align: center;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-size: 1rem;
+            font-family: monospace;
+        }
+        .btn-filter { background-color: #f59e0b; color: white; }
+        .btn-filter:hover { background-color: #d97706; }
+        .btn-transform { background-color: #3b82f6; color: white; }
+        .btn-transform:hover { background-color: #2563eb; }
+        .btn-reset { background-color: #e2e8f0; color: #475569; }
+        .btn-reset:hover { background-color: #cbd5e1; }
+        
+        .data-section {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            min-height: 50px;
+        }
+        .section-title {
+            font-size: 0.85rem;
+            font-weight: bold;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 10px;
+        }
+        .array-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            min-height: 40px;
+        }
+        .array-item {
+            background: #1e293b;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+        }
+        .item-processing {
+            background: #10b981;
+            transform: scale(1.1);
+            box-shadow: 0 4px 6px rgba(16, 185, 129, 0.3);
+        }
+        .item-dropped {
+            opacity: 0.3;
+            background: #ef4444;
+            transform: scale(0.9);
+        }
+        
+        .code-console {
+            background: #1e293b;
+            color: #38bdf8;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 1rem;
+            line-height: 1.5;
+            text-align: left;
+            margin: 0 auto;
+            width: 80%;
+            min-height: 80px;
+        }
+        .explanation {
+            background: #e0f2fe;
+            border-left: 4px solid #0284c7;
+            padding: 15px;
+            border-radius: 4px;
+            color: #0369a1;
+            font-size: 0.95rem;
+            text-align: center;
+            font-weight: bold;
+            min-height: 25px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h3>Decisions Inside Loops</h3>
+    
+    <div class="controls">
+        <button class="btn-filter" id="btn-filter" onclick="runSimulation('filter')">Run Filter</button>
+        <button class="btn-transform" id="btn-transform" onclick="runSimulation('transform')">Run Transform</button>
+        <button class="btn-reset" onclick="reset()">Reset</button>
+    </div>
+
+    <div class="data-section">
+        <div class="section-title">Input List (values)</div>
+        <div class="array-container" id="inputArray">
+            <div class="array-item" id="in-0">5</div>
+            <div class="array-item" id="in-1">12</div>
+            <div class="array-item" id="in-2">18</div>
+            <div class="array-item" id="in-3">3</div>
+            <div class="array-item" id="in-4">25</div>
+        </div>
+    </div>
+
+    <div class="code-console" id="codeConsole">
+        Select an operation to see the code...
+    </div>
+
+    <div class="explanation" id="explanation">
+        Waiting to run...
+    </div>
+
+    <div class="data-section">
+        <div class="section-title">Output List (results)</div>
+        <div class="array-container" id="outputArray">
+            </div>
+    </div>
+</div>
+
+<script>
+    const originalData = [5, 12, 18, 3, 25];
+    let isRunning = false;
+
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function runSimulation(mode) {
+        if (isRunning) return;
+        isRunning = true;
+        resetUI();
+
+        document.getElementById('btn-filter').disabled = true;
+        document.getElementById('btn-transform').disabled = true;
+
+        const codeConsole = document.getElementById('codeConsole');
+        const explanation = document.getElementById('explanation');
+        const outputArray = document.getElementById('outputArray');
+
+        if (mode === 'filter') {
+            codeConsole.innerHTML = `for v in values:<br>&nbsp;&nbsp;&nbsp;&nbsp;if v > 10:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;output.append(v)`;
+        } else {
+            codeConsole.innerHTML = `for v in values:<br>&nbsp;&nbsp;&nbsp;&nbsp;if v > 10:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;output.append(v * 2)<br>&nbsp;&nbsp;&nbsp;&nbsp;else:<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;output.append(v)`;
+        }
+
+        for (let i = 0; i < originalData.length; i++) {
+            const val = originalData[i];
+            const inEl = document.getElementById(`in-${i}`);
+            
+            // Highlight current item
+            inEl.classList.add('item-processing');
+            explanation.innerHTML = `Checking value <code>v = ${val}</code>...`;
+            await sleep(1000);
+
+            if (mode === 'filter') {
+                if (val > 10) {
+                    explanation.innerHTML = `<code>${val} > 10</code> is True. Adding to output.`;
+                    addOutput(val);
+                } else {
+                    explanation.innerHTML = `<code>${val} > 10</code> is False. Skipping (filtering out).`;
+                    inEl.classList.replace('item-processing', 'item-dropped');
+                }
+            } else if (mode === 'transform') {
+                if (val > 10) {
+                    explanation.innerHTML = `<code>${val} > 10</code> is True. Doubling the value and adding to output.`;
+                    addOutput(val * 2);
+                } else {
+                    explanation.innerHTML = `<code>${val} > 10</code> is False. Keeping original value and adding to output.`;
+                    addOutput(val);
+                }
+            }
+            
+            await sleep(1200);
+            inEl.classList.remove('item-processing');
+            if (mode === 'transform') inEl.classList.add('item-dropped'); // Dim to show it's done
+        }
+
+        explanation.innerHTML = `<b>Finished!</b> ${mode === 'filter' ? 'Filtered list created.' : 'Transformed list created.'}`;
+        isRunning = false;
+        document.getElementById('btn-filter').disabled = false;
+        document.getElementById('btn-transform').disabled = false;
+    }
+
+    function addOutput(val) {
+        const outputArray = document.getElementById('outputArray');
+        const el = document.createElement('div');
+        el.className = 'array-item';
+        el.style.backgroundColor = '#10b981';
+        el.textContent = val;
+        outputArray.appendChild(el);
+    }
+
+    function resetUI() {
+        document.getElementById('outputArray').innerHTML = '';
+        for (let i = 0; i < originalData.length; i++) {
+            const inEl = document.getElementById(`in-${i}`);
+            inEl.className = 'array-item';
+        }
+    }
+
+    function reset() {
+        if (isRunning) return;
+        resetUI();
+        document.getElementById('codeConsole').innerHTML = "Select an operation to see the code...";
+        document.getElementById('explanation').innerHTML = "Waiting to run...";
+    }
+</script>
+
+</body>
+</html>
